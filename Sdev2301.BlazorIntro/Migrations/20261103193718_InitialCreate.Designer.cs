@@ -11,7 +11,7 @@ using Sdev2301.BlazorIntro.Data;
 namespace Sdev2301.BlazorIntro.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261103193620_InitialCreate")]
+    [Migration("20261103193718_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

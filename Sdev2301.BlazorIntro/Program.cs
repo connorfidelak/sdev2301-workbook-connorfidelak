@@ -1,9 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using Sdev2301.BlazorIntro.Components;
-using Sdev2301.BlazorIntro.Data;
-using Sdev2301.BlazorIntro.Services;
-using Microsoft.EntityFrameworkCore;
-using Sdev2301.BlazorIntro.Data;
+using Sdev2301.BlazorIntro.Services; // for ProductService class
+using Microsoft.EntityFrameworkCore;// for UseSqlServer extension method
+using Sdev2301.BlazorIntro.Data; // for AppDbContext class
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +22,8 @@ var connectionString =
 
 builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
+// Register ProductService for DI
+builder.Services.AddScoped<ProductService>();
 
 var app = builder.Build();
 

@@ -1,6 +1,7 @@
 @page "/products"
 @* @layout ProductLayout *@
 @inject ProductDisplayService ProductDisplayService
+@inject ProductService ProductService
 
 <PageTitle>Products</PageTitle>
 <h1>Products</h1>
@@ -8,16 +9,6 @@
 <p>There are @_products.Count products.</p>
 <p>Last refreshed: @DateTime.Now.ToLongTimeString()</p>
 
-<div class="mb-3">
-    <label class="form-label" for="productName">New product name</label>
-    <input id="productName" class="form-control" @bind="NewProductName" />
-</div>
-
-<p>Preview: @NewProductName</p>
-
-<button class="btn btn-primary" @onclick="AddProduct">
-    Add Sample Product
-</button>
 
 @if (_selectedProduct is not null)
 {
@@ -40,30 +31,45 @@ href="@($"/products/{product.Id}")">
 </a>
 
 }
-@* 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>SKU</th>
-            <th>Name</th>
-            <th>Price</th>
-            <th>Active</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach(var product in _products)
-        {
-            <tr>
-                <td>@product.Sku</td>
-                <td>@product.Name</td>
-                <td>@product.Price.ToString("C")</td>
-                <td>@product.IsActive</td>
-            </tr>
-        }
-    </tbody>
-</table> *@
+<EditForm Model="_formModel" OnValidSubmit="HandleValidSubmitAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div>
+        <label for="sku">Product Sku</label>
+        <InputText id="sku"
+            @bind-Value="_formModel.Sku"
+            />
+        <ValidationMessage For="@(() => _formModel.Sku)" />
+    </div>
+
+    <div>
+        <label for="name">Product Name</label>
+        <InputText id="name"
+                   @bind-Value="_formModel.Name" />
+        <ValidationMessage For="@(() => _formModel.Name)" />
+    </div>
+
+    <div>
+        <label for="price">Price</label>
+        <InputNumber id="price"
+                   @bind-Value="_formModel.Price" />
+        <ValidationMessage For="@(() => _formModel.Price)" />
+    </div>
+
+    <div>
+        <label for="isactive">IsActive</label>
+        <InputCheckbox id="isactive"
+                     @bind-Value="_formModel.IsActive" />
+        <ValidationMessage For="@(() => _formModel.IsActive)" />
+    </div>
+
+    <button type="submit">Add Product</button>
+</EditForm>
 
 @code {
+    private ProductFormModel _formModel = new();
+
     private Product? _selectedProduct;
 
     private void HandleProductSelected(Product product)
@@ -71,42 +77,36 @@ href="@($"/products/{product.Id}")">
         _selectedProduct = product;
     }
 
-    private List<Product> _products =
-[
-    new () { Id=1, Sku="KEY-100",Name="Keyboard",Price=49.99m,IsActive=true },
-    new() { Id=2, Sku="MOU-100", Name="Mouse", Price=24.99m, IsActive=true}
-];
+  
+    private List<Product> _products = [];
 
     private string NewProductName { get; set; } = string.Empty;
 
-    private void AddProduct()
+    private async Task HandleValidSubmitAsync()
     {
-        if (string.IsNullOrWhiteSpace(NewProductName))
+        var product = new Product
         {
-            return;
-        }
+            Sku = _formModel.Sku,
+            Name = _formModel.Name,
+            Price = _formModel.Price,
+            IsActive = _formModel.IsActive
+        };
 
-        var nextNumber = _products.Count + 1;
-        _products.Add(new Product
-            {
-                Id = nextNumber,
-                Sku = $"NEW-{nextNumber:000}",
-                // Name = $"Name Product {nextNumber}",
-                Name = NewProductName.Trim(),
-                Price = Random.Shared.Next(1, 99),
-                IsActive = true
-            });
+        await ProductService.AddAsync(product);
 
-        // Clear the product name field
-        NewProductName = string.Empty;
+        _formModel = new ProductFormModel();
+
+        await LoadProductsAsync();
     }
 
-    // private class Product
-    // {
-    //     public int Id { get; set; }
-    //     public string Sku { get; set; } = string.Empty;
-    //     public string Name { get; set; } = string.Empty;
-    //     public decimal Price { get; set; } 
-    //     public bool IsActive { get; set; }
-    // }
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        _products = await ProductService.GetAllAsync();
+    }
+
 }
